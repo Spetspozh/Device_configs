@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Пересчет концентраций газов — АО «Спецпожинжиниринг»</title>
+<style>
+:root{
+  --accent:#c81e1e; --accent-dark:#a31212;
+  --bg:#f4f5f7; --card:#ffffff; --line:#e3e6ea;
+  --text:#1f2430; --muted:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px 40px}
+
+/* ---------- Шапка ---------- */
+header{background:linear-gradient(135deg,#1e3a5f,#274b78);color:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.18);position:relative}
+.header-inner{max-width:1200px;margin:0 auto;padding:18px 20px 14px;
+  display:flex;justify-content:space-between;align-items:center;gap:20px}
+h1{margin:0;font-size:24px;font-weight:600;line-height:1.3}
+.sub{margin-top:6px;font-size:13px;color:#c8d4e4}
+.logo-box{flex:0 0 auto;background:#fff;border-radius:8px;padding:8px 12px;
+  box-shadow:0 2px 6px rgba(0,0,0,.25);display:flex;align-items:center}
+.logo-box img{display:block;height:56px;width:auto}
+
+/* ---------- Панель калькулятора ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  margin-top:22px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.panel h2{margin:0 0 12px;font-size:17px;color:var(--accent-dark)}
+.calc-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],select{
+  padding:8px 10px;border:1px solid #c8cdd6;border-radius:6px;font-size:14px;background:#fff}
+input[type=number]{width:110px}
+input:focus,select:focus{outline:2px solid #9db8d8;border-color:#9db8d8}
+.btn{border:none;border-radius:6px;padding:9px 16px;font-size:14px;cursor:pointer;
+  background:var(--accent);color:#fff;font-weight:600;transition:background .15s}
+.btn:hover{background:var(--accent-dark)}
+.btn.secondary{background:#5b6b7f}
+.btn.secondary:hover{background:#46556a}
+.result-box{margin-top:14px;padding:12px 16px;background:#f0f6ff;border:1px solid #c7dcf5;
+  border-radius:8px;font-size:15px}
+.result-box b{font-size:20px;color:var(--accent-dark)}
+.formula-note{margin-top:8px;font-size:12px;color:var(--muted)}
+
+/* ---------- Таблица ---------- */
+.table-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 12px}
+.table-tools input{width:260px}
+.table-tools .spacer{flex:1}
+.hint{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+thead th{background:#eef1f5;border-bottom:2px solid #d3d8e0;padding:9px 10px;text-align:left;
+  position:sticky;top:0;white-space:nowrap;user-select:none}
+tbody td{border-bottom:1px solid var(--line);padding:7px 10px;vertical-align:top}
+tbody tr:nth-child(even){background:#fafbfc}
+tbody tr:hover{background:#f2f6fb}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.cas{font-family:Consolas,monospace;white-space:nowrap;color:#41506b}
+td.editable{cursor:pointer}
+td.editable:hover{background:#fdf3d7}
+td .del{color:#b3b9c4;cursor:pointer;font-weight:700}
+td .del:hover{color:var(--accent)}
+tr.deleted td{opacity:.35;text-decoration:line-through}
+td.formula{font-family:Consolas,monospace;color:#41506b;white-space:nowrap}
+
+/* ---------- Импорт ---------- */
+.import-area{width:100%;min-height:110px;margin-top:8px;font-family:Consolas,monospace;font-size:12.5px;
+  border:1px solid #c8cdd6;border-radius:6px;padding:8px;resize:vertical}
+.hidden{display:none}
+
+@media print{
+  header{box-shadow:none}
+  .panel,.table-tools,.no-print{display:none!important}
+  body{background:#fff}
+  .wrap{max-width:none;padding:0 6mm}
+  .table-wrap{border:none;overflow:visible}
+  .print-title{display:block!important;margin:0 0 8mm;font-size:16px;font-weight:700}
+}
+.print-title{display:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Пересчет концентраций газов<br>мг/м³ ⇄ млн⁻¹ (ppm)</h1>
+      <div class="sub">АО «Спецпожинжиниринг» · инструмент для промышленной безопасности</div>
+    </div>
+    <div class="logo-box">
+      <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAAB4CAYAAAAQTwsQAABWMUlEQVR42u29eZxdVZX2/117n3OHujVXKpVKQkhImOd5EhIQUFARgYrQjq22tnRr99u2qN2tlaivA4pDO702ONsOKUUQQRToJAwCIpOQQBgyz5XUXLfuvefsvX5/nHOrbkICiQLir7P9XAqpW3fYZ52113rWs54F+9a+tW/tWy+n9eDNN7erquzqd2bf9uxbe7mE1JS2Lb3zV4P33/tGAF20yO4zrH3rT16qCgo3vO6yjvzvHzo+WrWuC6Cnp2eH5wX7tmrf2pu1ZN48KxB3blt/Qfv2QTu47MlDVTUvImOqKiKi+zzWvrXXa97SpV4RMsPDb68vjjC8YsUsqBw4fkzuOwr3rb0+Bru6rIC/Z+7rX9FS9mdUXBTnt27Nrb3h18coCD09+wxr39r71dPTA9bgRza+r66tVYLp053ZvIXBBx95pYDWxln7DGvf2qO1qKvLzgd3z9vfcxQjpdcHF1+onHpKWNq2Dbu190JVnTK/p8dV4Yd9hrVv7aG7AlQluufeT7VM6sw2v+ES7089xYypuvr+/ubRxx45N4nul9h9hrVv7XFsNZ8ed9+ll3fVu7HXZF99pmf2/rbh0KOwkydpaf06HXly9UkAfP3rug9u2Lee36hAFvT06FrV/PpjTl6Q75ym+73xYhCoa20hnDlD4ieflOLqNcerqhERv89j7VvPu5bMnWsXgn/6rPP+pq5YPHRS1xt9OOdAUx7tR5oL5A+YbYojRUY3bzoY6ABUVc0+w9q3dru6wcxbutTd9Y5/mBps3PxJe/RhvvPii6WyZj0PfvVaABoOP4wYVb9lc3NULO6fZo+yz7D2rd0tWUCXSBhq+NiT17TUNUzZ771/r0xpNeuu+yn9v/g19A9Sd8RREhfqfKGvz1T++MShAO3Llu0zrH1r1+sPxx8fCD1u6ZnnfTTbv/mCxje+Pm6aO8+O3Xsf239yPW0DfYysXUX9kYcRTpumfmsfxXXrj0/Oz30x1r61c7CuKn84/vjwhAceiO55+3svrlu37uPBcYe6aW9/i/WDg6z66rV0rO+jsVykvHEDpqmBuhn7SbF/gOK2LbOxliVLF/p9WeG+VWtUVkQcEK24+uo3jP7gZ9+Xjkn+gCs/aGzHZFn3xa8R3XknDfmAkUpMecu2JM6avp9svuNumsqjh2schyIS7fNY+1bVqIyIOFUNNy+5619Gf/GrRWPxYGHGh68kf9wJMnTbbQx8+7tMwWE1JoiguLkXgGC/aRJHjvLW7a1pZrjvKNy3QLXbiIhX1deNPrXizv4vf+nqsY3rgtn/8mFtPf9Vprz8CZ666ku09vVhrEU8ZHwFMzoKQG6//USNUTM6WgA6YR9A+r8+ngKsiMSq+tq+39//31s/8qmG7U8+4A748IdMx2VvEe3dzKrPX0X+iRXkclls5ImtxQUeKRcBCFvacIHVvHPCyEjDPsP6X25UKSkvVtWTtixe/M11Vy5sGNuyzs3+yIds59++B8YGWfGFz6O3/g9TwjoqPsabmJAQCIjVg1PChgZMJqtaGoP+/qZ9hvW/26hQ1alA16rvfucf+z739akV5/2BCz9qp7zxMlBl1de/xuhPb2BWkMFFEbQ0Y+syxBu3YLE4NaBgmxsJ6uqR2ENGJu0zrP+NRrVokRURb7JZjUqV/+y75luXbPn859GOTj3kQx8wrRe+HqIia772Vfq//WOmEiLq6JeIlsOPpjy0EbtuA6IGMRaMEORzZOryWi6OUR4rte8L3v+XealFdFmZP9+Z+oKu+9XNC5949xVveLr7E3H9Mcf4o7/4KWm96A1QHGPNV75G/9euYbqLyXqP8zGltjZyp5zC9v4BQhsQi0fyOTDg4jIVV8YaQ0iQ3eex/pes7u7uKuvAbdy27dDeqz7/2a3/9h+vK23aqp3vfUsw8z1/j5kxC92wmZVfvJqRn/+S6SiBV3wgbI1iGk8/E9vagGzpR0xA2TrqmpsA8MUibmyMTF0ek827fYb1/3cvBbJk7lx71sKFsarmHv6///cT6/7m7e+RZ1Y2ZGfu7w/60P8xra85D3JNRMsf56mrPkv0P0uZnMlgYo8AJS+Mtrcxe34X22+9lcxYEZ+vBy/kWpqTNyrHWK+ioYGs3fpXa1iqKoiwAORwuqR97tYdu3GXLmUe+Or/7QFpB2Hu3B2e1jt5siZP6KGru1sXLFzIAtCaN5p4siRvIbW/fxnuywIRmTd3rpm3dKkX8CxdGt9yxRVz7jr/dd9qXLfmTAQ63vxmN+3Nb7V2zjSISgz88tes/tKXqXtyBR2ZHKaiiCpRYNgeKZPnX0r2wJkMfP5hCiZAfAI5hKlh+eER4pFhJF+AQsOavxbDkvTOG9+sau9aclP2wNJd/ZUkvyb9qYnB7XYtXJj8eNZr7NoTpC8sS5grzN2Fse5idXV1jTd2th92mMw7/HBl2TJlwQKt+U57ZEA98+eb9sMOE5ZA79KFOh9c+hq6cOlSjwi3XnrpjGD16nfKbff8Q12Ybas7c148821dtvH4UyxBSLxuDWu+9wP6f/IzOgaK1AV1qCthvUFthmJURo85iulv/1uKK5+htGotrTbAxxVoKJCb0pk4rO39xD4yo/ksZLN9L1vD6gYzb+5c07t0abJhoCxdmnigMGRbpdL4mw98INP8+0daW8dKk+OodEBUiWaq8VkwQSYMG7zQEcUaSCbUMAwHotLYgMO5INayEesk8Gs8rCabLWF9qVKYGg/7wlClzo/2Tsr7WeecokdecF4cNTf4Jtp8DL4f4iMyYUVip6Ca+K6luzbsXa2duoVrjbpqrD1pb96uPOySpUtZkNxYHnATN0CyL8+UK02PveUtrZOeeOYsWxp5TfnBR89uam9vzp17LB2ve41vPuWMgKY8DAwxeOuNrPze98k8vJxZBiRUvC9hcUSBYVQitrQ2cuj7/xE7pZMt136XTP8Q2RBK6gmb2sh1TgWguGatmiArpq2tH1hR/Ugvm3iAri5jenpc7a3brWpOm3feYX77ttMLntfFGs8SMQ1EcdZiWnPWBjYMyBfqCHNZXHqCiYJRDyKJ3zIGPMTlEj6uMFap4LxDvAevxHji2I2J+mIMqkHgbZiJUZwaoygOkVidKwlaMYY+QdZ51SHj44HIZl2cqe+VTLBJ21u0MHVa2YuOmnxg8g0Ncd3kydm6mQft3zC982SsBNHY8KOUohWF1oYthSOO3ShB0Itze+C/Qb22rrz++sMDx+z+ZY9NGVi2/HBdv/7osFRurQwVW1vDMF+//3TCU06m9ZxXuvpjjjQUCsLoMAN338OmnyyifPd9NI+O0RQEqMZ4lNCDqKEUGtYYZdqVH2Dqu95NvG4Nj/3d+2hfvoL60NHvHCMnnMoR13wVWpp56gNX+sGbbjXTPvLB30+/4l0n+3JFgpeLd5KlS2N6ehxhwG9f89pDCxs2nDs6OHJcMPuIE4w1h7U2FyRsLGDaO8hOmUJuv2nkpu+HNjSqrW/wQUNBM/kCNrR4BPVeJA2zTGJieOeJy2XiShlXLAqlsujomGiphCsPo2OlPGOVvCsWiYtlXKWEj8u44hiUY9xIEWJHPDaMcREm8phKjHGOKCpTjoYoj8UwuA3/9FPgFTWeURHKQUAxk2MgCBFjMIGhguDyOWLRbbedePKaShj0BmFmbaYuVzQmGJAo3papy1eKxTI4VxDvp7ri2DH3nXP+UaY80pEZiwlKMQ2lCrZQRzilk/pzjqbxFSe5+hOOJeicagDre7cweOttbP31rxn53d009Q8yyWYJbICjjDNg1KJkqYSWdVKk/fK3M/XyN4OJ6b/rTsyTT1EXWgRlzDuyhx4ILc3o1l6GVyz39S0tJmhpfcqXKyyeO9f+xQxLuzEsBAG/cOlSf8s739mae+yPb84Mj10e/fHx45ta2sLOgw4nc8ABZI85kvojDnO5qdOgsUGoq0s0T1wE5Vgoj1k/NoobGSUaGELUI+pBDYpBDZhcFpMJybQ0kc1kkTAAG0AQgDEQZMCIYndypN5B7MA7iByohyiCOFZfKqkbKeJLY8TFElFxRHxxTPzICH50lHh0VOKRUeKxIpWhYSgWPeUKfmwUXx6DUtnowIAEcTypXcwkO1ZB/TDexfg4xmgSYWbxICEEIYSWqDSEaWzT3JwOH06bopOPOpLcwQeZhtkHQPskAWMZHmbkwfvpX3I3Q3f+jspjj9MwOsL0rCEb5lDv8DiycYBTi7cQhxHrojHqui5l5r/+I1pfgI3r2frzX9IcRxCGOG+IgwxthxwE1lJas47S2vXSdMhhNB48+xEAFix46WOsbjALAFmYuJO75849YnjztvmFJfe9o7mxflr2iKMonHISzaef7upmzYK2ZgEvbN1uKxs2U3r4QUbWrmdo5SqkdysMD1MZHiIujiKRg3KErUb8afieACsGCSwaBDhryNbVQyaLLRTQTIjJ5yEMxORz2HyebKEOk8tLUChg8llMLo+tq0MyGcJcHSYTYupySC4kbG4gm81BJptcfGvB2MRgTU3AEXtL7KBShqgM5Qq+VCKulNWXy15HSvixosbFEeKREeLR0eQmsRaTzWEbmrCtrRK2NJtsS5tIS5OlLpem/GPEW7YxcttShh98mNFHHmTs8SewvX00qqfDZrGZLE4d6jxWBUSIjCdAcBKwxsc0XHYxB33wX/GNDRgDW35zO+7BP9IYBBgXU5KAqL2FxkMPBWDo8WVU+oaMmzXTZw875G6Aeb29+lIaligYAbdQ4JazTjmpsKnvn92mrZdMmzUn0zb3DJrmznV1Rx4qNDQI27bbsVXPMHj9Hxl9+GGKTz+F27YNOzCIjRwmcmRECIB6Y0j+B4EIjGuBKZDE2D4Nj70qPoURnIJTSX/v0TQed8YwiuBN8lAjeLF4KyCGIMiggYV8hjgMkFwGDbOQzZMtFDB1OWxdHUE+h8k1QC6HLeQJG+qxhTy2UMAW6rH5HEGuDpvPS9hcsDIlB9ksZELIZCCocZ9OE4McK8FYkWh7L6UnHmd0/TrKq9cwtmoNY+vWoZs2kR0apsHFtAchGWOJjGDjCKOCEcUjxAZQi1jDiI6xKTS0vvXvmPWP78I35xBviJ5eybpFP6FdBRWPWhitRNQfdii5Q+bASJHtd97j67IZk58xfRXwxzT9fWkYpIu6uuz8nh4n4H7zmvlH1D3zRLfZOHRxx+HHmsI5r2LK+a+M2X+GYWjEDt//B3oXL6X04CPE69Zh+weojyq0WwvWEhjBmBCTzaBVV5BqNgmaBO5VsElAU52wau1KTHKKSmpwE8iCJPaoE2CVaFUPSpIk0KcmWq6gmqSJCuDB4VEUr+C8RzF4lIpxxAhqLZgArEUt+MCgQYAPM9h8DpPNIpk8JpfDZ0LI5Qnr65HAgvNURoYx5THsaBEdHSUaHMAXi9hShbDsqFNotpbAWkwQ4DMWVSGOwTrBi+JNkhyoGEwagW6PIoam78d+73s3ky+Zj8tkER8hlTJrvvEN6h97nOaggDhHJRSGAkP7SSdCQxOlPzxE8f4HfOvMGVJ/6CFLRGRkUVeXFREXvNiZXg+Y+T097uabv5wtXPmtK8Mnl32o9cCDCq3zL6X9/PMdk1tM5ckngs3/dS0DS+7AP/QI9YNDNAlkTEBowZgMHlAVcIlRCIrR5KemRpF69/EMXBFEUgNJsSxJLcbvZFg2TgzOi447PC/pt9BxE07MVFJjTY2UtKncVF8z/Tzjfy5Q/YCaAgVacSgxyhiqA6h6vBM8igO8elQUST9MIIoIBAgBBmMs1hgCLGQNioxnxNYpxoEzijMC3hKbZC8yKqhahmPPtpwhc/YZHHbFe8kdfzxOPbgKJsiw7ac/onT9DUwJMowRkTUQxx6d1EnryacAysA991DcstVMPudMaTnlxBsBuq64QujpefFirG66jbDQI7jFZ77y1fp/rv14S3vbiW2vu4Apb7rcmWnTbWXlU3bjNdew7ZZbCFevp8nFFEJLGIaJsXjFe8EJIB4xHqsWNLnbPKBecOpxmppKesyJTsCjVY8EyVlsJTFGI4IheWBTZF1MYpSpMUl6VGpqqIpivE+MO30PFdJAe8KQVBQPBN6mf5U8wZIcRYqdwF/FJFZqtQbat6khJ4YuKslNkRpanALADo/4xADt+PGf/NN4IVDBG5/cBGoYjoWNoSBHHs7+f/NG2l/7KmhsxrsKogZjQwZv/y1rv/Y1plcEK4JIjNqAoXJM3enHkzvicHTrNrYuWeLrmhpMPGvWozQ036wgctZZ8YsGkCZH30J39dVX54//ac+X67Zs+rtJJ55Gx/v/wdWdeIxxG9fbNf/5Vbb97HpyK9cw1UBBQggsERGqivWpFzIW5yF2jshHVPwYlcBQDkNcNo/N5pFcHk2zPrUGVSUTZDBWKJfLmPRi+NghUQWpVPBxjJbKUCphnSdwMXiH8Z5ANPEMYrBiECMYMcnFEUmzTak6M0QVFQ/iqz4NUTNujJC4zepRqVL1L4kX9qlBGvx4wchTc5yrYFSTPEATQ7NafWry+qoWEQ/i0r8zIJZILc5VGI0qFLM5OPJQprz2PKa+7nzs/rNQD+oiEIexIWN3/p6nP/Zp2rZuI7Q5cDEhSuw8g031HPiaV0E+y8Bv72XgwYd1+tFH0XnS8T8Skcri7u6AhQvjFwUgrcZTN7/rXdNb737kJ4V8cHrT/Iv9fu95l9LcbLf++jbWfPmrBMv+yCQR6k2I8XHi/o1iBNAszsWU3BhFCSjnC8STWsnvP41M53RyUzrI7NdJMKWDbHMzQV0SDJtsBmyShkkSTKHqx6uGGsdopUJcKuErFeKhYaLBIdzgEH5oO6WBAcrb+pHhYfxIkUpfH5WB7dhSGVscwxTHCJwn8KTeTgmAjIAxBjUWK4LR6nENTjyqMnEs1niViaOyeiibHSuRMpGAVN1h1Vil9uKJoCb1agiReiLvKHpH2VrKHVOoO+JwJp13Nm3z5iGdSSnGa4Q4UEJMoIzcdjtPfvILtD+1kvqMwzswaiDwbK9UGHvVKzni859D8llW/NMH6bvhZp3+z++t7PeRD58oIo/Waje8oB5r8dy5wVk9PfHNF100u/53997UMGnKwdM+/H+ipgsuCOMNm3jmc1fT9/PrmDpSojETgPNI7HFWEQkIPRQrFXozJcrtbRRmn0DTyccx+fDDqZszm2zHZKhvSs6zPYvxqM0PqwG8fb6/iiMoR/ixEm54BDc4SNTbS2lrL25wiMq2bYxs3YrrG8D2D+D6+9GRUYgitFLGxhFZ7wnSNNiIYEm8nxWDSGJ41axCpXrc1cRyOhEnVmO7JN4ySYJg4iSb9Uns471SFmXMKq6uQNzeTnjogUw+6Vhajj2BzCEHQ30jquDiCAwYBAkCJIrY/qOf8cwX/pNJvb00hQYXKwYLAhWU4cZmZs+fj7S20X/zr+hbsti1HX6wbTz1tJsksI/qBDWHF9SwFtFlz1raE99+0Rtn28cfu3Xy7INnzfjIlXH+FSeH/YtvZ82nv0T+j48yq2DJBgFh2RMZ8IGiWAYrMSO5DJljj6ft3LNoPvVUCrNnQ8r5Gb/PVdE0nqpuPlQDbrOTJ9jRAWhtyrdzljHuAgQJQggymEIBM6mNEMgBDTv8jYNSGR0pEg2N4IYHqPT1Uty6jWhrL2wfoNK7nbHt2xLkfqyEL44SF4tQKhHECWJvo+Sn0eTLCJIYnladlseTHLGxVrNLC2KoWEtcKCBtrWRbWshNnULjATNoPuxQ8rNnE3TuB4W6auEa4jjxi6qARYzFrX2Gtdd8h+FFNzC1VCJvFCKPwRBZj1joizz1Z59F45lnoNu2svH7i5ThUcmeO1eb5p35aZyHww/f4W4PXsjj7zfnveb4wmOPLmo55thZMz/xMZeZPSvY8oMf8cwXr2Zqby9t2TrKMThVjDHEoTAYjzFSV0/dvDOY+oYLaT7zdGzLpHFDcOox6jHVndZgPMDGJMFtErBX0y12uOt3PERkPMuqzd4Sq/ITyFeKZ5lx5ozUHD5puicW8nWQryPTnnzePNBUuzFxBJUoAUJHisSDg8TDReLiEL44RGVomLh/GC2VcaNFKJeIy+Xk/bwf97dWwOZz2DBAcllyTU3kmtswDQ1IazPZKR1kWlogn+Jg1Q3w4J3iJTm+FfDWYCWAgSH6b7uNjd++Fv/ocjpsliwe5xVPkAT84okqUJ6xP7Pe+TaoK7DtRz9i6K7f+fYTTrNt55x3jYj8Qbu7jcyf79j5FP/zSjPdRhYu9Le9+03HhXc9etuUAw9vOeCqT7pg/yl24zeuZcvXr2XqWJEwDapFE3OOnWczAXr88cx4+1toeeWZUCgkF9b5JNOSBA+qXtQETkq4QlLlSiUR9QsaLKqmnnE8KNJxsoxo4mFlHCfzNV5SxrNEqcINYqjR3N+DN/fjuNwOH8ja3dJ4xo1IXerdTLJr6lGjqAGrYfKBhrYyeMedbOj5JeV7H6StOEZ9KIjzuPSmMc6gxiOirJUsnf/xQTre+beUH3iUx97/fq+b1tP+wQ/27//edx+OyFaS5gz/gnms7u5uw8KFesM739lhfv/Az1pmzGjZf8HHXLB/p133xa+x+ZrvMFVL5IwQaZrJWMNAxTPYMYnJ73wrU7suQ9rbxg3KVDGB1JhEHOPYgihiQ8xOG6zFMeKxEdxYGV8s4cqlxPXb9Co7D+UI8Wksk8smyHkYYrLZpCEgk8FYi8lkMJkMEoaItbsjGNQskxidT0Ay0QnANsX3J26McdhhIuiu/ldB0KoR1saQOlE7oPr5NQEakmy3miaYJAkQsJgUXkk9e3mUysqn2b7kHvqWLCb+48M0DA3RGSTJjsaJdwzGP7PHGmFdxdFw2UV0dF0K/X2s/sY3GHvqKb/f5V3B/q+74OMisiVtzngWLeNPNiwF6Vm+XFDVSUed+oOmhtZZs7o/GmePOTjY9JWvs+Xa7zAVR31at1WrxCakrxJROeFwDvzwldSfehqKw3mX+ADr8SjGG0TTMowxmLTmJoAfGWZk/UZGV6+muGIF0eo1lDdsIBocgFIFimP4Ugl1yR2XBL06To8REdQYImOS0kk2g9gAG+ZQa5F8FqnLka0vEDa1ELS0Ytua8U2NBM1NZBsayTU2ETY3Yhvqsfl6TCYHoXneY0B2SiZqMTfSshLqx+GRqpFKFa6oemYRjA+Sf7e175dmlXEFBvooPbOaoT8uZ/Ch+xl59AmCdVtprFRoDC1BkMf7OAWEFeMVq+BV0IxhUznCz5vLrH+5ArJ1bLz6S/T/9kbXfMwRQcvFl9zB9OlfVVXDTp7qzzasHrrM/J4ed/u8s/91ko/Pnfaed8d1p5wUDPz3T9j0tWuY5ioUXHIHly1YEdb5MtnzzuWI7n9HZu6XXHxvIEjYfFYNaILwiJXxLG5sw0aGHn6M/vvup/Tg74nXbSA3OEJQGiMUT6NYAmMxCBbB2CqW5MczqolyTbXsk6Dg6VNwOLyA9+nh5pVIHRXxRGKIbYCGGQgy+EyAyeYwDfXQ3AjNDfiGBnJtkyi0tRK2tCBNzeSbmsg2NSF1echlkUxIYILEI2aySS2wesRJgqhPIK2yi2JrGk+qgo+gVMYXR/BDw7ht/Yxu3Eh58zqKT66k8sxK3PoN0NdPPlKmBkIYCOTAa0zFC94KxitBmjiUrWKMZXukDJ94Ckf+x79hpnay9fs/Zf33vuczhQbT/qbLBxvnvuLv0pZ8szuqdvDnBOuLX3XhOfmVqz7ddOnrXfNlF9vi3ffy9Je/wJTiCAVMcnEMGAnY5Dz5S1/PgR/6V3zHVIzzYDyxlQTxdSnYGIBF8Js3seXu37F98V0UH3iEYNM68pURJpMhZ7MYMZCrS+/2auZUc5crKWI/8f+l6iTSWMmIoDYxvaBKZbamJpbJQBWZ16QQrHEZXyrhGMJt3UzsPd47nCiRCGMIwxi8sZhMDs3libMhlWwIdVmyhUKKuzVANsTW5ckW6om9EmQzZAuF5OgLLGE+S1Qqg/O4SkQ8UkQ8lEdHcKURtFgkHhjA9fUTDIxAsYhUyuSc0oCQDSyhhGjWIj5GXeKhBEkA6DRzFi94MagN2FSpwDHHccynugkPO5ih63/Jyq9+VSmV/bT3/aPtmD//PSLy5O6OwD85eK9SaO/78s31pf/qfqjjwBkHHPS1//SoMY++7/3U3X8/7TbEpTFHIMJGB/bSizlowb9BUxPeVUAsRg3eJJlfgEWM4DasZtP1N7L95t/iHl9BS7FEQyYp3gYp6iwuDWtkoiqYIM7JUWBUMOO/n0AYJnxBWo4R2QEdlxr8qIpwe+MZD2zS7TL6rAaLxAMyUf5JmBTgfZR4TJ9muZ6kBIUSA05kHOtIEHl2eA1Vn4DonuS4IgX4NbkZrEm8eyBgJcBKiPEOL0lYUS0BGU/Neygm/ZUHjLEUjWWTLxOccSaH/tsHCA47hIFf3sSTn7xKK2vXuTnv/ftgyvv+/kppa/ucLl4cVEs3u1vB3h+BmPnglvz8Mx9stv6Ajne9Mzad7cG6j30W+/uHmRTmsFGEiBIHGTbFY7hXzuXQD/8L2tSEeo+YECcK6hEvhDaAkQG2/OomNv/wp+ijy2lxUB8GBLkc6j3EmhaJTZqZVU3CJ5ukdjwjU0nri1QzyInDRWu4DpIi4lU0vPYuq9b70AljrRqWr5Zu0sDaiwFVjPpxo6y+i5PkiBaTvpepZotJzDRerVbwNYY63iEkNTZseRburiiqSVFd1IMvJd/Ep3hYioQ5o0mZSaTmpkk4Y8VyhfWNGVrnv4k5V/w9tE9i6497WHv1l4g3bIpn/u1bw9a3Xv7/pH3S53Tx4sCcfXb8fHYS7J236jaw0N/Q9eY5PPzIPzefd7ZveeUrbfGu+9hyw410hBacIzaKGMtQVKF4yCEc9cF/xXdMTmpxGPAeYwQciBHKjz3Cym98m+Kvb6U9qlAXhBg84pJST5UcIHgCTWphSdBp0rBpJ8crqZdBUuZDcntWi8VWd4Bc06LuroIFqYEVdirFMBF4W/w4Kr7zKydg5I75oKvSebzf4cnjUJ3ueJTILioKTp7lSPEqeGOeBQKrVOPMhDFhJUDVUnQxfVrBH3k4s971TtpffxEM97Hmqi+w6Xv/rX6w6Oe894pw8rvf/HWZNvMf9KMfM8yb51Sfv6Forz2WCHrryhXdU9rb6qe+/W8dPjbrv/Nj2rb1ks0H2ApUQsOYeIbaWznw3z9CcPiRxD4mUJvcqcYDFuNh4De/5cmrr6LxidXMDkOwBoni1Dul7jo9IsQLHpNwi6xPsZoADVLj8aln8hPgjtYwFKruPzI1OJGwk0erDZaltoFs/OcOnqWG91VrWNV/87VhSI0RmHFcrOZ1jYzzyXYwNHauIDB+bNcaptnBqie8mvEGLw5vQMUyXFGGrWNs/04mv+61TH/jmzH7T6V8/8Os+eY1bPvtzS4s1Nk5H/yAnfSmy74m0yb/o370P8zetKntsWF1p0DoPe//0Mzoxl+8vjD/bA2PO9ps/8UvGb3zLmZkBeKoyhaiz0d0vOVNNMybi/cxgShRumFWLcZ7Nvzwh2z60ldpHxigKRsQVCJio0QBWF8FFn2y+ZoE0d4EeKNUfJQEoy4iUpKj1Ri8JHetmoQJKlKTYaVHV5VCozXlnHFi305+a1ftiaQG8CyLSyq6O3gaHfd7Ou49JmqBO3oWL7W2JzXxlo5DrFKbIVZffyeC4o5MxeSG8taCGmKbwx4+k/ZzzqL91a8mOORg2LyFdV/5Ept+3KOVZ1a7lqOPCTrf+fbR1otf/8+SzV7bDWZvex/32LAOX75cAPySO/5u0qTOhkldlzgGttlNP/oxzcURfDYgJMIHhv7Ykzn1FDre9MYURdckSCUhoJlyxIbvfJstX/wq06MSWWMxcdKq5U2SAhtN4qTqdsZBgPNQqpQp2gDX3Iad3I7dr4NwSjvZXD1hfR1SyBPUF9AgIKhvwgQ2vSwTPsns3OGsmnih8bjmuXMa8ToOYegOB9+E9Yk825DRCehDZSfDrHJlGIfsa9zWBFNWUqas3/lvdxEn7mBjGIiBujoajz4IJk1G121k6/e+z6ZfXKej9z/ibENzMOPNfxN0XPKGu7Onn/aPIvKwdncb8/GP+4Wyd3lesKeZoPT0uMXd3bny93/ypvqLLyJ31HHSf/NNVB59hKk2QCKDF0PZegabWjj4PX8HkzvxvoI3AVYNVh3GKxu//0M2fukr7B+XCQkwcYSIULZJLS/wBmdSRFosFYHBqEK5uZHg6JNoOeMVNB9/IrmZs6GtcUfNHA/EPumskTTGjF1CA8AmwFVgJy6qqUnhVGva6rUW+q6tUqdNEpKyBlOSnpgkMq8+fzzISsEy5yY+h5K+XzVIsyl/SiaYG0aqFNX086XlHpd+tziuOb+rAVfKCat+3tqzXQXiGB0ZZviRZQw+vIi+22/3xYd+r2QytuP0eUH9q8/Z0PHaC/4vk1uuSVX+nhNS+LMNa8ncuZalS+PoljsuaC/U798870yHiu399a00jI5BJsRGMd6G9MVlmuadReH0U/He4SVM7jTnkMDSd/0vWfvVrzA9jgg0AO9QEWJTPYSS48x6RQJhyFXoKxTIn3kOs/7mjdSfeipkM2g0yuiqdVSWPUh5yzbK27bp6MZNyMAgxsXEpSImqiA+QCsVovKoCBapxBTxVAIlGylxCKrBBEMzJS0/KwzX5K5XEu6TptxklaTZgpQGXVNWrPEhDnEO46rFbUfWhogIgXocOFVJXqaG3owIIppklj55HeOxQnIojXmlQinBpAjwEqUezeDSpCXwVcReCFyMLY4Q9fdT2jbi881NpnPe2WROO7mvfd7c7wVHHvk5EdmUsiHMn2pUe2xY85bO85g7yA4PvbluzgxtOPUkHXvoYUr33M80CZNmAmMoExO1NDPr0gshn4W0zUi8R0JD8aEHWHPVl9ivv0iYAxM7vPFUDATeYH1iVE6EOAjpr5QoHziT/a94Ly0XvQEyGQb/+CjbfnkTA7+/W0urn1HdNuyjOLYWFWMtxib9gmptwhN3iYk0uFgzLpLKfp3kZ89O6o0KoSZgYa01aE2sY1LKSpXloDXBmaZeZoLG7MfPn4msMLGRJHBO4sRc5DBPrkD7t1MMDEFdow1z+QSzqu0vkqTal3D7E09khkfIjY0xEDjM7COom9yeoPCYFFJISj3VeM1oQlvOimKfWQGbtsC0mXS+9kJjDjlgRefpZ3yPQw/9vohsAFi8eHEwb948J7sp1bxghlUN2m99zz8fENx66zmFk44X2ibZ7d/9AcG2TdggjzoPNmAoGqX57DOpOykh5nsjBA40EKR/G2u++HUK61ZRH2agnBRnYxFCL4Rx0siQoPEBm3wFe848Dv7whwkPPYiRxx5h3de/Rf/iO7xu6fVhU33QNusAaT3zCBO1teDDIMq3Nin5rJpc3ptMJvKIQ9WGjQ250m13ZNb84AdMe+Wr6PzIhxKzySUtUOM4hMgE/7xanNwhfnoWSrGLNE13tAxJGazOJb+vOBgtsubKf2fgtqV6wPvfizt4zu9KG7YuGyfzV8Mto8mGqFdUbS6Tz5WW3nWuu31xJ7Om6hGf+7QEhx+WHrdBcoybncj+aNJgq54NCz/Gxu8v0lmveU1p0sc+9G6gR0TKkCj90dXlRSTmBVjPa1jzliwxC8EXVjx+Xn1dvqH5tNMdI6O2/8E/UI8nFo8ViNQx2tTMtAsvhFwOdQ61SVXeaMzmnp9TueNuOvJZ4ooHYzFaRYTBGYiNB2PY4pTC6y5k9n98CKZ0sOmnP2XD1V+msnKtyx08x85422XGHn5EnJ998LLclI5f0dr4G2B72puqJGFqKf0ZAvWj6zd8Resy51YQrw0FM7pmA/33303WBKn3sYkHMoKahASXkOrSWMcYJH2oTf9dqo1kgvcOdQ6cQ+MYYofEMeId4jzEMRXjaT3hBOqmdFImdqY+tGbm/ne0XTp/ri8W9+iC3XHavO6WuuyCzr95iwuOPSoYuP8BRteuwgYBEvs0a02wQowh8o76Aw+h+egjKEtGNQxkRLW/I5f7oS+X0cWLAxIP5XgB1/MaVu/SpYoI0daNp4VTp2vh4EO0suoZ3BPP0EAmrbkZxqIimSOOoXD08XhVxEDoPBIEVJY/zcYfLmJKXCGjGYwKXhyxhSCByHEi+CBgeyUm+7qLmN39H9DexMqrPseG/7qW7Jh3M97xTtt88WvX1J9y4jeBG4Hle+qy13z2c78L85lzxXkVlP5HHmHZv3yEDptDcAhuPKfS1Fgm2KlVnlUCuIJP6owywUyVan0kRfsTQMql5Z+knXZDIBzz6U9SuOQNVAIlzkFp21CfLxZZ/La35Zg5c5feYh7w1H332Yd//evYzTnirMwpJzH5jRdLZflyll15JcHqNRQIUoSdCdA4COgbGaXz3e+g5ajDQXLECN5aXKnUCAwzIX/ES2ZY6eHgbr7ppmz5fe97Re6Qg4SOdtP3m98Q9vZhrUW9ATyjgaX1zFdCSxPeuzTbMhB7Nlx/PZmVK6kLM2jsUiZDtSCcum6rDFfK6AlzmfPhf0Vb6lix4JNs+/a1BI3N8WELPhbUv/7VN9JQeKeI9I7z7JOYQJ91QC1YAAsWKO95T8A3v+lWXfWF0ZggNQYhF1r2M8I0jdG0LESaxlebG0TBqowXuKtGZ3RnMDVBmrypSfmrDIq0hmhUsYTk1CZ1UlsHLoPJhFlVlR6RaH6tNNFOtO/53FL+n5NPe02+sW7utLe9zZNrsOu/+yOan3mGqZkcJkrLN2mN1ADGCfViyGmcxIL1IcZJ9ZhwIqLVGc4v9HpOcdueri4DkP30l46vt9lZ+YMPVqyYoeWPE8QRGEEwROqJJ02i9eQTUq0CxXhBjKWyYgW9N/+WFmOTbRPFpBewWsxVYyk7ZXDadA748D8jM6aw6gtfpvdbP9BMS7s7/nOfCerffMkXFzQULhKRXlUNVNWoqpx11lmxiDgR8Ts8Fi70IqJLOjtVRLyP4sEE00nbrozBaYJJ4T0RECflS8Rpgqt5T0RSMHaaPLwmx38kyc/koXg8xvkk26+GValwhDiHeo9XlyASLkaiOLHMQAMxost2Qz9RkGX06O+6zmsNewe+Mu2CV1M4+3SGliyl9ze3MykI0TjGSZzcAN6j3qPegYuTWLfacVil5OiLL0r4nIbVvjWRYMxE8XGN2Tz5ObMco6PEq9eTS4SaMKKMeofMmUV21rT0yqS4inp6f3sLdas3UhdkEHXjnsDUIs4G+iTL9Le/g9zJx7HlppvY8O1vkylk/ZGf+ITNnH/+p0TkXxYkGZgRkTg1oD1XwQutr6Uw78x4sj5t26p2S5N8hyoNWqh56LMf4xyJtGBtfTXb3BWN2GO8xyZNuR6FBc9xjRaK+MrDKz/becB+sya/+R2O/gGz+rvXMGn7drJqkmNPk9LXLiuMVafkPC/VMs8NMySyh5WcPVqaGqmbeQBu2zZk/QZy40i1UDSGwhFHQ1sbqopRg1jBb93E9sVLaPYx6l0iRLFTMoUxDFcqcOoJTL7sYipPP82aq7+KHam4OVe81+YvPP+TIvLvumiRTZXv/6TdUWu9ry3M+h1fRo1HjUONx5vE2KWa7u/Bw6ZHoTeKM4o3mnqIXZS1dQJEFdm9pukiuqyA+925555UJ7l3Ns+/zGUOnmk3/OI6ovvuZVIgCVtEd0xId8eMErEq1d7ZF1lL9bmD966EJxOPDmeDKVMJJk9h8MEHiPq3YQOTkumUsWxIxxFHgljUJ/GnGBh65BH8E6vJZg14t2NRt8qRUs9QfQMz33oZNDax/qqrif/4qJvyhottW9cli0Tko6pq2VF7dI/XvOXLlSQ9HFNS7u1OqIHUFG5VNe3SMfjdMDl3ffkUxafOIQnuZZclIh3nRanUupNdbX+PIoaxVes/vv8pp0nbpZdSeWo5G//7x3RWwFvSZtjkZtith2QHQYuXRMbxOQ1rQU+PYgw6Mlpf394B+YJUNm/Fl8aS3jbniYkTGu70/cYLqSbtNhl86CHqhkvYnAWNsN4SGz8eX5nAMFSukDntWJpecQZj9z3M1ptv8bn9p5qWi16zks6Od3d3d5skIfvTMpeq6ufI2EhvxXtEJq6y7BByCLHASD7LaF2OiCp3yexUCpwoJo+zDySt3Ykj4yAXK43FMTLOpcbldzTQCUEJvCbxQQ9dMvFpQbu6rPT0uMXHHP/3LRK+quPtb3K0Fuyaz3+PxifX0hTkqWicsCRqzfO5rEZqSk5/QcOSheDVOVl85HGd2toKWSt+YDv5GEyQuH4XRQTN7WSnTAI06RAxQP8Aww//kSZi0DAR+kpLJbFJYAannsFcjumvOg8a6tl4441UNm5k/799l7Sc96rPisjgn1OvAug67DAF2L59qC/rBRGb9iMkIhq+BuEuVyqEZ5zKge//B7zNI4Gp6h7VaDCkLUMm7eT2Dg0ACRFfTpLcjb1s+OgC7MaNZIytySmrrIgE0zdJ8hDXng7j1aOeHv3Dhz7TNHzd9z7WdvHrtX7ePBm66x4Gb7yJGaEl1igVwExgEOtrGLNM9EkKEzoRLrDpja9/OcOqpQ5Flow2JB21lf6B8WZKASL1ZCa1YRoKNZoqQnnlWtxTa8kEST+hTyNbox7rDc4KlchhZu9H89xTiFavYWDpHb55yhSTPfnYpwj5YeqtXpCIMy4NVzLUMPzMjn36miAjSEM72RNPToyprz8BRnNBctUkSAvYmkCv3pO2E4EY1JWQhgb81EFG6/LUi+6C5JU8V0QSAukuWHM9XUmjym9u/vG/TJk5p3PKO97mtFy0a7/5HVq3j5HJBKSObk/p5OOIXOph9/yMfzFrhbGxmOZ68FDqG8Cqjlt9BchMaYd8LqXVpUfPU09ie7dhrEFrzn5JICsio4wq5I4+GrP/DHp/8gtKq570U15zvmk94aTviUhRu7uDF6rE4MplXxPgJk36iXRMwvXySfNphQhQNi/+H1Z8+ipaxOI9XrzzYgVskGBdPsZr0mUUeJEotGawkJFTPvFxch1TEyhj5/Cplm5cbefXxO10jQfs2Pk9Pe7e0848w23f/uHOyy51wUGHmE3Xfo/KnXcwLQwTbyW7eP09iARfqrUnhqU2sC5bqAcXEw+NkE/jhkRNxWCbGiCbxXsIFMAxtnYNgatAkEF8AirG6ZGTgNTKaCZgyskngReG77lPrRD4Qw4ZZca0H6fAna8K+/+pa8E4pGEmTqEkZtuZ+ZRocKVtzL5viNwTT5MNQ+LmdiOFrCGKEJ9AEs46wJCNLTYaI+rtpdJQQMZKmFwWyST4XlgrQTLOKJzYA2SHyF6WgT78ge8X+n71mW/OOOmUTPslr/XRsmXS+53vM0krGA2wXojtn7AZL+FYjWAPbFvVqRpJ60/OJY2gWnOSF+oSNNmnDMooorRmLRaXaImlD28TITUvAs7hmxtoPPQQdGsfw489pvnJUyR3yCHLgVUiorzgpYaalzNmh5YYL2n8kR68QXKjaP2pJ8ukt7/tDyOx3m98lMEGalTUa0XwFmtCKA+2rv/iN87Pb+vPY+sUCSQjZveqNgmhUUg0LIJqkrF47lx71tKl8bzFX/mb5vqGQ9vf+lZHXaNd893Pkln9DIVsljh2BCmS/7KdvbKnR6E3adgtBlGftBYZTbnUNlEcrl43a6B/lMrWrRRI5gc748ALxgtOkn6+OIoJOqeSnTaVytp1uE0btHDIETQceNCTIqLV3sUX8sv6mj4FMWa82UpFJ+gxJjl5vUUrvqK2Y4pkzzn7X3Iidz7Xa9991gU/a8jaS9TEHitWTYjxKWN0BzJNEoU6a/HeY5IiOe09PbIE/ENv+6fm0aW3XNl+eZdvnHuGDN1+O30338L0bICJPcZbYusw+oLcXn9Zw3Iy0W7FuNxO6rFU8elEBUnJbn5gkKh/kFBsurEOFZP28iUbG3mSWSxNTYxuvJfK0BCFKZ3kOjqXA3QtWvS8FOG9W5lUjS/FFoyRCZ+bHu3jwqE4VNSLWBd5GCkF2t0dPNXaajf09e1g7NPu67MH3vKV6K6h4ceMNZcIPlGPs8FOONjOXHpFTDyuKtJ+2GFm4fLl8SvvXvyJKXPmzJn8rnc4opJd/f0f0jQ0Qp0xSamohq8vf40eq+aDi1E1kjY/apCo8aIJf8pIIuZRxXMAfKWMjJUJ05KIGUfmUpamESIxZNpbIbCMrVtHFEcSTmmHpsLjL8YX9dbqzirJOx/9E0k6Bu8ToRab9L5LMppND9oJ+lg8dy4Hgb/bx2NVHdMkspad+PA7Llv9RUQJ4Ijlyyt3n/nqY9m87t0Nl13sMwfMMhuu+zmVe//AdBMSuCiR0U6pxy9no3reks6EBxfrShUIAkyhLhFWYaKx0tboZoLBlSv44lgaq8q4Gp0mlH4EpSwCra0QCKWNG9Raa+LG+hhY9eJ47Mo4D5Sq8JHsIqpMiQ3Gj4f7e5ROOa8pcpDw53cuGe2QFQLOGURDHBVdRJddtGhRJtq05uuTTz4hM+XSi6ls2STrv/4tOssRhoQR4kwS8P/Jx6CC8DJA3sfxWudkbHAILISNDcQ17j1UD6NjSSdw6gXcWBlcDIaJbpL04plUO11NQNjaCipUBgYwQYCpK1SAgRfnq2ZQlVrZTnlWs17tlsfxREkmzXWfcyO9r5jqdiZi7+MObFdpkeKrTdYynx639DPrP9Xa0HxK5zv+1tHQYFdf/UWalj9BQyYgUgdik0TIpO3x+lzFoOeOrlRffNvao5nQVhEdGQUg29SEBjbFrJSMCvG27VCKxj+tq1QSiohMoJu1eghoQlsJ6vLJt4wi1ARoPv8iFkcriGgthWpCOpJaWckqE2DvzhuvzlXlu1Pltpoer124YBvbytgITUH+yEfe+75Pm/7tVxYuOMcXzjzDDN32Pwz87EbaMiHqy6lYbg3xsKbLUHdFnd5V4fulitr3xmNljDUyMgIOsg3N9Bsz/ilDtRQ3b4byGJKrT/Yskwh8jLc3jVuxx5NwuJA42f84wldixAZkGxssieLiC77K1S2ukiNcnOouJGS+8eSkSjyMa9Rr9sQXeJ8oSoz3EPqdvOCOKHwgRmxZiW741Zy6FU9+uLL/DKa/9c3GD42w5ppv0zwyiDFZxNuU91atsU4oG8ZGiCVDaDwSM05L2j3y/vKKsQgxJurbDnEZ09pEZMw4TUOMoAOD6OjweEBsM1mM2JSBCbWNdioTEyMSsTWLGoOPI+JyKctOGrIv1MqSSTe3qvkepzyr3fBW9pIMZ58PjKwNCTzYWMlEZcYeeEiHRkpu+lveRnjgQWy8/he4+x6mXZLRIxPD8SbwQFHFBcognvDEU6l0dOLiKFUEfD7gXV82hhWrzYxUtmyC4SHCzk5MfQM+ZUmG1uJ6eymuX0e1vKk2SJRMmGiEGpcKqoooeIcvlhJ5ooYGtFLBjJUEqHtx6g+VHTyQVhmcu938vbsAGuiOwg2y69hKjEAUQ8UhgTJoKlI4/WQ75aI3EPVuY/P3f8iUOCJ0MeCJjXnWqxgEHzmKUztpuvyNDGXr8Op2vWE7eM3qdA75yxmWgC4CK9ZoOReukeER4s1btG6/6WhTA5U0XgoMBIMDlFauHr8dw0Id0lAgroYaO532omBjT9Q/nGidtTSJxE790FDiIF8MuMHs2BelsUvnGtaCDboT+LA3MZapKd3JOCtil14szR4rXuhvnsT0d74FWgus/e8fUb/sKbI5S8X4icECMuHtnSRdRP3e0nDBqwnPOQNXl08HSO36Qv4loInn8VhdSYYzua1UHhmhtGmL2pZmwpYmKqogBotiKyWGnnomob6qYgt12OZGKiS9hVrjgqvCZ4GHePsgeCXT0pTgYcPFXZ4qL8gXTcThJ4KQdB7OLjWC0D8DnB2fGrD7IzaZf8dw5Jn8+gspvHIew488xLbvfJfWbAbnHM5A4IXQ+3Hqs5IkPWPOMXrADKa+cT7ks1RCn0z0ehkVeZ7TsJbNTTjvYV1+tYvLlDZtgLo6ctNmMoZiNdHzzBrLyOPLoa8/OecbG8g0NxF7n/CzNJGIrqq5KJ6MQLF3LVQi6jqn42yoxd6N4CqNL8YXjXK5CPVxVeNIx2X5dYdSC8h4e/veXSYzwaivKhZL9bV35tLDiHOUDj6AaW9+Mzo6xqrPf4n23u3JDE1PqssueCa4+ElHtGEbyuQLXkP2wANxg32Y0YR4ubvPO9519GJEGH+KYc2rBlnl8tMWy8iyJyAIyB1+aKodmgAqBZshWv40xaeeSlD2IENm0iScJgVnkUTXajyl12Q8mt+6GUZGKMzcn7ClWUsbNjD21MqDgd1PfN/blbIjYp+NRTWaYOnWDjbcpZ3snZ8an2pQg1XtVCiWGkGsviBk2tvehJ2zPxt+8CP80ntozubA+R3wqUQnLAEbnDGM+Ih4zgF0XvS6pNljsIiplCeqGs9THVReIILbn2VY8+YlAsIHHPjYcJD1w48/aekb0sYjD6dcn6OS1g5DsRR6Bxm8//7kk4ch+f1mEIkhMolgGsK4xqaoYEMLm7ZR2byB3P5TCdpbYf1mKqvWHYMRmD//BfHrC9JdrWsIHDUkS9WaTHVPqg97vapSjRMXVKulJO+YfOYZzHzDfMpr17Plh9+jPQX9TM1FqYrIqIDDYCRku1EmXXwh9pCDx2nVKhB63bMU/+VwFMrChV5Bzv3MJx4Zy+UfjbZulsr6dVqYNQvTMYWS80RBQvCt05jBe+6Fvl4whro5B+HrC2kFX8Y1qcZVja0hHuhj4PFl0NZCYc7BUtm4hf4nVxyhzmeSKbsvdDNlDYZQTWtflJPh2R5rvIHEe8hmOPz1r8O2NbP22z8ku/pp8qEmPY678DZGwQdCueywBx9K5yWvx7uYeKScwD0pQ2P3RJqdmzn+wn2FAAvmzrWIeNPe8GuGBnXkyce9mdJObs4hlD2pul1ELgtjjyxj+Pf3A1A3Zw5uUjPe+2TKJzvOswmAXBQzdN/DYHM0nnyyGamUtPj4Y3OAI1KjkhfAYyXDGaJIdqg8e901Iv4n25LonoCT1TEotrGBkYceov+6nzPZ1hFW3G5eYuIVtuSg/aJLsNP24/Fbfs3Q6lUJSUOTPgIve2f4f1HDOnxy0lsYzpp1b+xVen93ryEMaT3tFMrWEqTE4VCE+oERNv329mSS/NQOcvtPJ4piYpvqhtZ0IVkHBYX48Sdhez9tJ51Ipr3N5VattoOLl75WRHTJggUvmHcP4likVrbTuQm5xl2Z8J9CpNMahN3sqJC1I+aQtFyv+da3aevdTJYMkTE7ULsnUAYFsZQrFeTIA+m4+EKitRtZ9cOfkFMHQdJIYb3sYZXgZRC8A3T19HiAhssu+91YoWFr+eFlxm/coC0nnkhlaicljVACnDe0BMLwnXcx9uhjSGMDhaOOoSRJ2mx0nOeQGJlCPshSWvMUQ48+TO6g2eSOPsIMPPE0ffc98HZVbZi3YIF7IY9DX7urvvaCTwTxspNhqTA+ju25L1ci0Scp3KAmEecVwKbNFoIkwoIibLl9CZVf30pzLovXeLw7fLxZbHwsXoKH9WYDOi66GNPRxppFPyVYuYpMkE3wq+owqz3aKuWlCMbMHti3LurqssedeWavNDT9ym7ZysBDf3Dh7DlkjjqCYXWJqL0qNjTUbdnGukU/A+doOPk0Rhrq8RonAmxVsCHNva0RguFReu+4E/I5Jl9wvil6dfrgI7PGnlz+nrSX8M/bhu7u5IuWy4HW1kb9Ljpo/pyN3KFDO8GxqsbhUskB6yAIDfG2Lay/6stMKkVoWrKpjlrSmqDdeAjEMByVsccdw+TXv57oyafp/fkvaDQ2EV+pmYzmX0YkrT26aGkHiZQy9T8djcv0L73TYAImnzmPYiYHCFkH3nmarWH0ppsZvet3NBx3PObAgxjSiEqY6H9WO4CTrmRHC4bhpXfhnn6G9rPOou6Yo6X3gd/rwJ33/ouqtomIU9U/+x4zsQ0EE+xVZFX9nMHz02Y09rqDkp8xqdxAVV0v6WPMFUfY9LmvkF32CPUZQxilAxDSUGHHIQaJwO+2fJapXW9C2tpYd8MvqFu7hoIxSRueTFQNdE8r5v5lYljS0+ME9FevPXNpOax7qnTPQ6b89Arfdu5cZM7BDHpHJVTCGHICDYNDrLv2u5i8UH/2mYzGhlAtO+h5atJen7cWWbWKLbf8GtM5hWnnnW9KpbKO/vr2ztITj12rqsKSJebPPhK9t8kQed0xJpLnYzAISRPhngZZtWLaNdiVeuoCQ3npnbgbf0N7YBHnU6qx1gCoaeFeDT6wbI8q5E4+hbbzX0V57Vq23XADbRokjSuSQDs+HfWy+6mI+lKGV3tuWAA/pct+5Z/+qcx++32jsnU7vbf+VqWjndYLzmFIfCqEkUy0bQyzVO66m+0/7mG/c8+mPHkycRwlfPj0rqyK+RuFdufpveGXuFVrmfSGC2g68Xiz5a673eAvbr4IuDyd2/JnlXpi73ZZ+38xE2+povepWk0ujhn+n6UURgYI1WJ8IpbrDDvouFfVhmKUofo6pnZdCo11bLjuOgorN5HNpBstJONXZaJU9ld1FAIs605a1fVNr/7JaD7s3/6bxZaNvdpxwbm46dOoRDFqAow6DBGTo4g1X/1/MDRE6ytOY7BSwhszMb+mOphIHQWbQZ5azbqf/hg7fRoz3/pmTEvBbPphjxu66bdfVdUTU3noP3kMXoZUVURkx+B8N8Yl6TFm9pA+4w2iNZLdXv04xbOaeVoXU6hEBGmQ70zVkHRcjJbqbB4rDEUVCqedRvMrX0lp4yZ6f3YdhTCjMd57maBQVGuxz0dZ3nmYwcvCsBYmYKmZ+9a/3+TbWm7VVavY+tvf+vCgg+i46CK2iSG2SQAaxkrGGpo2bmT11/6LjmOPptjcivO7dtYOR7vAtkXXMXbH3TRf8Co6L7lYiv3bZO2X/rOl+MCDP1fVI/4s48qkgOUOBIbd40a6l7U1qU6v1B0xux25HewCqNwxaDfVwU8uZrC+no7L50NDHWsX9eBXrKTlhJMkmjrdVOJ4fNSdpJ1T+jwFHXkJz8K9Cop7uroEVbZNnvLFsnV+y09+Kn79Ftq7uogOO5SiG8OITSZvec9km8XddTdDDzxI+7HHUK64XXKBRJPYrH3zVp7+ylfxQ0PMeN8/0XLu2Wb4jw/4Zz75qf3GHvrjL1X1BBGJdfHivTaueMyn09/2RJZl729qr0b+nL+veq6kEwr6XERh3jya585j7MmVbP3hf2v9tE5yb7t8w/Y5M1ekY0KVcUWbPeDAvxxjLID5PT2uG8wlP/vxvUNTJ93OU6vNhp9f7+ysGezXNZ9+CYlMkDADjOA0oNUIY7/9DfnSCIWmJpxzOxmVELiACKWQs/jf38uaL38d09zMgf/+b9SdfooZuedO98y//fusgduX3KyqZ8tZZ8WLwKaiIXv2RdMYS8ZLS36P9lthj7JCg0/qjzIRX+3t1XQGIiv4GPpbJzHtsi7IZtj44x78mvXa8rrzyF746otLK9d9qq6hAUQ8fuIIfH5IV56zSvAXMyyABd3d4D0t57/uP4ZbWyqbf7ZI4mWP6uSui8mdcw7bo/L45AaViKwPaKjEFB99DBu7XfCclNi4RCDfC1NNyOBPfsqGr36dYNZUDvn4J2mce44dfuiPbtWVH2vf9J/fuKmy6skr5oehW7hwoV88d26wqKvLane36e7uNqoqNV39Apju7m5jo6ja+jxeKzQvYH+e839+4OLFINYy4BxN551LwytOZfD+P7CxZ5FrPfRIU3fG3NvEmN9HTYV8mdRT6d5UAF+6hsS9NixZuNB3gznxyit/72dOv7Fu02bzzDeu9QQZZv3jeyjOmMqIOgIVMBVQT6gBuUqMK409q1HUS9KCH3olE1sCB1N8zJZvfJNNX7mG7IGHcOjnP0fbW95ox4Y3+5VXXZ1b/aFPfu3hD3/kmnvuua3jrKVL4/k9PU4WLvQLU0HbGlKALly4MF64cKEvZmVUvFbRaVGnSZr+LJ9SI+W4Nxup6mtjKtmDM1F2qiVlvMFFnv4prez3xkug4lh/zbewvVuk8ZyzaT3vvE+pqhAEUjuoXCaEA57/BHyJEsc/LRDu7oaFC6VyzGkfGtq07VXy69vqth6/SCf/7Vtl+t9fwepPfoKci8hFmUQ92MSI7moiYFXWKOE+ulQ3IedhmlbY/PVvUh4aZub7r+Cgj3fTdvyxZs0Pfqxb775bmx56+F2VW5dcdNsZ5y3Kt7bduj2bXStTGoczhxwymDn/0KHe0Xbfvnx5hgcemDQ0GsvsVU+d4yOHJhRlMZUIk5IQxStqJzTe8em00qqRxXu2lULtMHDdLd2rdhxKbWykIvQ5R8urz6PuxOPpu/G39C1e7DqOPso2n37KdSYIFivwu1I0nL6VqCR6pxNz7nZnwNWCk758DWvhwoV+UVeXfeVH/+mZO//1wx9tufXOL274r2/GjcceGbRddimja55ky7e+z9Qgh/iI2GpaKN1DmFEhizLVldj0nWt5bOXTHPDef6Bt/uW0nTlXNt38G+n7n6Wu7onHJ9X19V1R3rj+iiYrqJESv/2fonwhHpmiqi7QQE2mqdlZQxTXlUaGGCUW1CNxEUuEN0EiTTR+a+ufdHuLpNWBlG+lsdvtn1db+WPR8WNDRBjViNFpnRx5yWUwMsran/1EbXFMcvPmFRtfeea/a1UjIyr3O/WJAOneLH3pcK4/GRfqWrTILxKxr/jcp79y71ve8Yb8fXee+eQnP+uO/MLn7Yz/8wFGto6w/pfXMzNIBiXZOEGg/Z4evt5igP2J2X77//D4408y6eKL6Lz0DXT+7ZvofNMltrjiaR1b9pQbWbXSFAa2G0YqOcpRzhhp9anguvdg1KPGYOKY7MGHo5oI1zpjiIzFGp9shO58eKTI4x7skhhjxs8m79Nyy+6fb7UKFiezGdUY+tXR8tpXkzn2KLb/7DqKS+/wk487xrbOm/cDEXnisa6uzBE9PZWKxs78KbIgfw2GJSKq3d0qIv6xW2545+DwwO/sffdPWnHVVf7gz37aHNT9bzw+sI0NSxbTnqlP9dCjPfYC1ZG3qkJLJkNm2yYGvv4NBm6+maYzTqXtrHk0HHqE1F1yZNCWDcHHEKumJANNLCpImxjLqZ6QhTBhH2QxBN6SiwwOz5/LofBV7yGadFF7ffbMwBp4hRQpN+nktDHviabPYL+LL0YH+1lz3SIVZ0xm7txy/WknfVFBOOccpacHbzOhuPIe76WOz6/WFzRheVEMqxrIL1q0yB7x6tc//dR11/1dfyW6vu+GX/k1ra0688MfksM//xmWL/wUG3/1K6aFIUG856ivpoYVS4YgdjSKocFYopWr2bZqFSuvuwk7ZSrBnBkE06fQMGkKNpsVxCT0GAWTkiOcqWB8qiNqI6yGlB58iCAUTOzxxu1+K3TPSoWBiFeSorA6h0bxbjOjhPGQ0rRF8DZgwJVpv/B8wkMPY+v3v8vY3Xf4yaecZVvnnf0FEVmhixbZnpTCZAhstbd7z1Gy1GOJvHz0sZ4T25o/3y3u7g4OvOSSG+67+uqP5YvRx7d957uxF28P+OgCOeJTn2JFBjZcdyNTbI4QHZ/LVw3oa0PK8eZ9temF8eP/VPXYIGCyMbixItFTK6isWEbJKH1ik4xTGB+qZFSSYq4kQw2qWgfWC9lAqRehYsab/nd5PXzNhEJ6nutGEDUkU1Y1ivBRebfHj2gipmu9SUh8UYnKnFl0Xnopfus2Nlx3neaxJn/qydvrTzgm8VbLlo2ffeor0Q59NztJm7ra/kkknfwKQSV+yaqJLwjl66yFC+NFqvbkD37wE/Kac68OZh0UbPrOf7unPv1paMpx8NWfo+Wf/olN2QxjzhNKmATz6YDHwHsCr+OyCX6ndH2H2cvptFajSja0NOZydGTydAYZOkxIh4R0EjCVgA5j6bBCpzF0WOiwnslWaM0aGtIprobqYPPnuNnHAdLdW1Ycxw4k6S6rRKCO2trhzh4r45Ks0BlHbwjtF1+EnTWTzddfz/DDj/nWV5whU84/+/si0suiRUYWLvQTH8nFu8qud5dvjEeMsXvWgPOXtWEBdKn6Lufscf/+kX+1553/9caZs4Mt1/5X9NQHPqxu+yj7/+s/M+tzC9g6eyabKzEVa8EGGB8QG3DG461Pjwh5XjakkA5Ych51Hu89qh6vHpc+1LtkfHD6UO8RH2PSOYImHd79gnBUJSmvi1OI4j0oCBuchUFfIT7kYDrfcCl+3Xo233CdhsaY/Lxzo+CwI76RbG7Xjq+mtnbU697EgQmQ6l8mMkZ7GswvUvU/jSJ7zCc+9A9B1xu+3HrokeH2n/yYh9/7Hj/0wB9ovvANHPGN/4dcdjFrCjn6oggXSMqKMARuYmTbnpS9ah+7/u9mh/8lU28S5ZbqCDkn1DALdhFf6R5fNKPVMlF1bMpzfAmXNrWOmCxTL74YO72TTdfdSOWhx/zUuWdK27y514rIU4sWLbI7zw+KfHUs0F7aR7UrXf6KPFbVuLpU/UcrkTnsA+//5+xb/+bK3JlnOv3Dw+aJ9/yfeNO1PyTTMYmDPrOA2Z/5FMOnncR6KwxEjtiEGBOkyPzetygZffajip3VPnbUangetKpqcMHeAFqAtdQqWu0SbhBhtBJhDzuKzgtfT/T0CjbdeIPaXJ3Jv/rc4eCgAz6TOKuuZ713qNFeif5O6MclEr4vBXEreKFfMB2uyHIRO+dNb/rctvvvf3jj937yHb/kzmkrP/4x13fXrTLrbX9nWl/9WlrPeAV9v7mFDdffQP+Dy2gYHqEQQJ0E4yQ5SaT+d2DTyq4gTHn277zsbvqWsGP3TNJgoLKbYky0JxuZQO2KgTCZdJ+MKdiVooLgjacvZ5h6+cVIx2TWf/s7FB9/3M+48ELbes7cX4uYtekIvWfByupE1UwAuoqM8913hHd3rHZ4m0na/l8CjxW8GC+aNkG4xXPnBpNOPPFWVT3lic994Sv2zjsvKi6+h+X3Px63Xnyh7bz4Qmm95FJazz+XgXvuZ+uti9l6//2YteuoK1eoE0POJCPqDEKg1YxH02wHdmY/7Zh9PVvAVmtxnZrfWDUYAlRtWij3yZEpgMTPeylUYq/iEbUQJKiqGrOTaG4q82sMo+USwekn0n7Bq4gfe4JtN92sYX2jNJ7/qiiYPPXTzxX5lcuVSjYbIpKIFIqGoBbrDV7cuIpSEgowITZHSMY5jHfyV2lY49ni0qVxGiOsl2zmDVt+c9M71vfc+G/24Ydmb/net9l2081x06vONjMuutA0zz2D5nPOxa1ZTd+9v2f4/ofoe+ppKus3Eg4OkC+VyTqHCUwivyEmfaSCGzsR9MZVuWrrs1orCTnB9UsGoToqOJAoURu0Nc/aA9qMqHE2HaZBGOKMIXaeyEhKTU5+qgixKttzWWZ0zYe2Ntb81zVUVjztZ11+mW09/YSvisjDmuzbLo88Y5w3mgE8Ko6yREQSUSHB6pKGFUmGwDs/fpKLdUntVix/1YZVxbm6u7sNCxcyed6531bVX6y+5hvvlXsf/me7bEV7/3//mP6bbnGtxx9H07wzTNtpp0h7Vxftl18Off2MPbOa0SefZGzNGsa2biHasJ7y4BCUSgRxjJQryQUzNTTgauAsO3ky3fG4qD0SrAgDpYh8Q32Kahg8NjHYcTXfrufwWKElNSw1hpGWJnxbM0HO1oSMghhDsRxROP5Y2l71akrrtrDx5lt8YXKH5M+cu5LJ0z6qqsKCBbs1ZmuzGSQEhzprZbClCT/cyoi16dGrxCIEJqCvmGVyvinZEwuRMaiRv37DqhatAdK7sB/4lKp+Z833fvAPesfv/kZWrpxVvutu1tz2WzZMn+4ajz2a3NFHmZYjjpTCnJnkjzsUglzyYqUylEpocQwtlfBjY8kAA2Mm2uYn2p1rZ1E8K3aSnfIY9QqtDWCCdBDVOEj1vFfCi+QcMSoxJt/AcZ/+vwTFsURGblzr0YAxePUEk1qhqYG1/+9awsee0Bl/9zbb8qqzrhGRIVW1snChey4wVpOapARTpnHqZ6/ClBKVanxaCrMGcUnWaye1gAimOJaM99M0Jf1rN6zx42L+/KSzef58IyKbgP9Q1at6f/bL12x94IFL8qtXnh+sXlM3fMvt9P/yZjbU5TSz336u7oDZEkyfJoWZ+0t++jTJNDVj8jlMoYBpn0SYzydRV1InTPAq55IOZl+jnqDwbOW+9HepLJbXGF23iUx/PxnShtAgfWLXcxSVTSZTpxXshg3QOpl8fR5tqq8ZqZs0sWIDyAaotRR/dy+DPT/x+f2nG3v6Kx6joeHrugej9HxcisIQZPMWfHsrucZ6aAoSh1md+2wNOCUjyTGvK9eQ6d1GVsxzTGL9KzWs2sC+xsCGgB9j5Mfq/OyN3/r+BeHaDZeUNqw+zG3Z2B5uGQziO+5huDhCr4+JjPggm1MyGUw+jw2zKvkM3tRMZ9dkhqDVXeBSu2XlJorOag05Z8gPj1BXFu80MsSl3V6JeUuXKoCty0wKtgzEKz/+2biSyRKlWJVRTzqXsGb0WICEhnBwO5mVG93kv39ntuX8cz4lIkOLFy8OznqeUXp1hdbG/KZN/umPf1xHcxlxqBpPzUiZdFheCoh6G1DnvGT6tvhQjMQV5/iLzoR+qQysp8csmD9fReQZ4CtkMl/Rcrl9wx13HMgTa89yg30nZPq2ztbBoU5TLk1yo6P4sRK2EmHiGCoVbDTBUKi2l00E8s/RsFnVQhNwVDWqHNmmAu6gOYT7z4Ig2G20Wy3yjHZM6sw05IJSsRQU0hkcokzQhGo48KoxUnJE+Tyce2aQeeXpj5DJX6/d3YZ583Z7BLZvTRQWR2ZMP2yqqBke2E7oy2RMgE0hYDGCEQNpBQMBjSKC2GFbJ1nfmaU8qbHx/3cea3cGBqDd3WYJmLMWLnQi0gv0Ar9DhKAuTzQy2srG3sPjvu2Tva+0xCMjWa3E+ahYbJbIF9JXdElPlEncloqiOp5wG0kVutQnAJmIqpC1kAVwiENERVyYU8mZ9vZtBLn7xt3aTmtZd7eycCFzLu/6XF1Dw/bQeSdenVEJjapRURERVa+qYlQEwZhsICYfC9Y0Nw3Wn3rMV0RkTLu7zXPNvp43b55n6VIOedP8OyY1tzzaLqZNvR8SFw9qrJF4X9E4LuG1pM6Vq5PfxQZ5Y2zO+dJwfWBL2jzpHmBUNfls/G9aqiqLFi2yi7u7g25eVmJ1L9r33dvnq2pOVQ1BkMRULyNRkODlutG1nmw8vFaFnh6zZNkymTdvHiyB9B8v3po3D+bNc893Z6fHmGFJ7eeZt4vPl/y3JcC85cuVK64Q5s3zu0LYd7e6E8/mIZkcNg6lpT97urqkC1hy2GFC9X16epSuLuGww4QFC/TPGeC+J+v/AzcAx2bwLBruAAAAAElFTkSuQmCC" alt="АО «Спецпожинжиниринг»">
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="print-title">Пересчет концентраций газов: мг/м³ ⇄ млн⁻¹ (ppm)</div>
+
+  <!-- ===== Калькулятор ===== -->
+  <div class="panel no-print">
+    <h2>Калькулятор</h2>
+    <div class="calc-row">
+      <div class="field">
+        <label>Концентрация</label>
+        <input type="text" id="conc" placeholder="напр. 15,3" style="width:130px">
+      </div>
+      <div class="field">
+        <label>Единицы</label>
+        <select id="unitFrom" style="width:150px">
+          <option value="mgm3">мг/м³</option>
+          <option value="ppm">млн⁻¹ (ppm)</option>
+        </select>
+      </div>
+      <button class="btn secondary" id="swapBtn" title="Поменять направление">⇄</button>
+      <div class="field">
+        <label>Условия приведения</label>
+        <select id="cond" style="width:230px">
+          <option value="normal">нормальные: 0 °C, 101,325 кПа</option>
+          <option value="standard">стандартные: 20 °C, 101,325 кПа</option>
+          <option value="custom">произвольные: T и P</option>
+        </select>
+      </div>
+      <div class="field hidden" id="tField">
+        <label>Температура, °C</label>
+        <input type="number" id="tempC" value="20" step="0.1">
+      </div>
+      <div class="field hidden" id="pField">
+        <label>Давление, кПа</label>
+        <input type="number" id="pressK" value="101.325" step="0.1">
+      </div>
+      <div class="field">
+        <label>Газ</label>
+        <select id="gasPick" style="width:320px"></select>
+      </div>
+    </div>
+    <div class="result-box" id="calcResult" style="display:none"></div>
+    <div class="formula-note" id="vmNote"></div>
+  </div>
+
+  <!-- ===== Сводная таблица ===== -->
+  <div class="panel">
+    <h2>Сводная таблица по всем газам</h2>
+    <div class="table-tools no-print">
+      <input type="text" id="search" placeholder="Поиск: название, CAS, формула…">
+      <span class="hint">Вводите концентрацию выше — таблица пересчитывается автоматически</span>
+      <span class="spacer"></span>
+      <button class="btn secondary" id="copyBtn">Копировать таблицу</button>
+      <button class="btn secondary" id="exportBtn">Экспорт списка</button>
+      <button class="btn secondary" id="importBtn">Импорт списка</button>
+      <button class="btn secondary" id="resetBtn" title="Вернуть встроенный список из 78 газов">Сбросить список</button>
+      <button class="btn" id="addBtn">+ Добавить газ</button>
+    </div>
+    <div class="import-area hidden" id="importWrap">
+      <textarea class="import-area" id="importText" placeholder="Вставьте сюда список: Название [TAB или ; или ,] Молярная масса [TAB ; ,] CAS&#10;Например:&#10;Хлор;70,906;7782-50-5"></textarea>
+      <div style="margin-top:8px;display:flex;gap:10px">
+        <button class="btn" id="importApply">Применить</button>
+        <button class="btn secondary" id="importCancel">Отмена</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table id="mainTable">
+        <thead><tr>
+          <th style="width:36px">№</th>
+          <th style="width:240px">Газ (русский)</th>
+          <th style="width:200px">Name / формула</th>
+          <th style="width:100px">CAS №</th>
+          <th style="width:90px">M, г/моль</th>
+          <th style="width:110px">C, мг/м³</th>
+          <th style="width:110px">C, млн⁻¹</th>
+          <th style="width:90px">% об.</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const GASES = [
+ {
+  "ru": "Метан",
+  "en": "Methane CH4",
+  "cas": "74-82-8",
+  "M": 16.043
+ },
+ {
+  "ru": "Этилен (этен)",
+  "en": "Ethylene C2H4",
+  "cas": "74-85-1",
+  "M": 28.054
+ },
+ {
+  "ru": "Пропан",
+  "en": "Propane C3H8",
+  "cas": "74-98-6",
+  "M": 44.096
+ },
+ {
+  "ru": "Н-бутан (бутан)",
+  "en": "N-butane C4H10",
+  "cas": "106-97-8",
+  "M": 58.123
+ },
+ {
+  "ru": "Бутен-1 (бутилен)",
+  "en": "1-butene C4H8",
+  "cas": "106-98-9",
+  "M": 56.108
+ },
+ {
+  "ru": "Изобутан (2-метилпропан)",
+  "en": "2-methylpropane i-C4H10",
+  "cas": "75-28-5",
+  "M": 58.123
+ },
+ {
+  "ru": "Н-пентан (пентан)",
+  "en": "N-pentane C5H12",
+  "cas": "109-66-0",
+  "M": 72.15
+ },
+ {
+  "ru": "Циклопентан",
+  "en": "Cyclopentane C5H10",
+  "cas": "287-92-3",
+  "M": 70.134
+ },
+ {
+  "ru": "Н-гексан (гексан)",
+  "en": "N-hexane C6H14",
+  "cas": "110-54-3",
+  "M": 86.177
+ },
+ {
+  "ru": "Циклогексан",
+  "en": "Cyclohexane C6H12",
+  "cas": "110-82-7",
+  "M": 84.161
+ },
+ {
+  "ru": "Этан",
+  "en": "Ethane C2H6",
+  "cas": "74-84-0",
+  "M": 30.07
+ },
+ {
+  "ru": "Метанол (метиловый спирт)",
+  "en": "Methanol CH3OH",
+  "cas": "67-56-1",
+  "M": 32.042
+ },
+ {
+  "ru": "Бензол",
+  "en": "Benzene C6H6",
+  "cas": "71-43-2",
+  "M": 78.114
+ },
+ {
+  "ru": "Пропилен (пропен)",
+  "en": "Propylene C3H6",
+  "cas": "115-07-1",
+  "M": 42.081
+ },
+ {
+  "ru": "Этанол (этиловый спирт)",
+  "en": "Ethanol C2H5OH",
+  "cas": "64-17-5",
+  "M": 46.069
+ },
+ {
+  "ru": "Н-гептан (гептан)",
+  "en": "N-heptane C7H16",
+  "cas": "142-82-5",
+  "M": 100.205
+ },
+ {
+  "ru": "Оксид этилена (этиленоксид)",
+  "en": "Ethylene oxide C2H4O",
+  "cas": "75-21-8",
+  "M": 44.053
+ },
+ {
+  "ru": "Диоксид углерода (углекислый газ)",
+  "en": "Carbon dioxide CO2",
+  "cas": "124-38-9",
+  "M": 44.01
+ },
+ {
+  "ru": "Ацетон (диметилкетон)",
+  "en": "2-propanone (acetone) C3H6O",
+  "cas": "67-64-1",
+  "M": 58.08
+ },
+ {
+  "ru": "Изобутилен (2-метилпропен)",
+  "en": "2-methylpropene i-C4H8",
+  "cas": "115-11-7",
+  "M": 56.108
+ },
+ {
+  "ru": "Изопрен (2-метилбутадиен-1,3)",
+  "en": "2-methyl-1,3-butadiene C5H8",
+  "cas": "78-79-5",
+  "M": 68.119
+ },
+ {
+  "ru": "Ацетилен (этин)",
+  "en": "Acetylene C2H2",
+  "cas": "74-86-2",
+  "M": 26.038
+ },
+ {
+  "ru": "Акрилонитрил (пропеннитрил)",
+  "en": "Acrylonitrile C3H3N",
+  "cas": "107-13-1",
+  "M": 53.064
+ },
+ {
+  "ru": "Толуол (метилбензол)",
+  "en": "Methylbenzene (toluene) C7H8",
+  "cas": "108-88-3",
+  "M": 92.141
+ },
+ {
+  "ru": "Этилбензол",
+  "en": "Ethylbenzene C8H10",
+  "cas": "100-41-4",
+  "M": 106.168
+ },
+ {
+  "ru": "Н-октан (октан)",
+  "en": "N-octane C8H18",
+  "cas": "111-65-9",
+  "M": 114.232
+ },
+ {
+  "ru": "Этилацетат (этиловый эфир уксусной кислоты)",
+  "en": "Ethyl acetate C4H8O2",
+  "cas": "141-78-6",
+  "M": 88.106
+ },
+ {
+  "ru": "Бутилацетат (бутиловый эфир уксусной кислоты)",
+  "en": "Butyl acetate C6H12O2",
+  "cas": "123-86-4",
+  "M": 116.16
+ },
+ {
+  "ru": "Бутадиен-1,3 (дивинил)",
+  "en": "1,3-butadiene C4H6",
+  "cas": "106-99-0",
+  "M": 54.091
+ },
+ {
+  "ru": "Дихлорэтан-1,2 (этилендихлорид)",
+  "en": "1,2-dichloroethane C2H4Cl2",
+  "cas": "107-06-2",
+  "M": 98.96
+ },
+ {
+  "ru": "Диметилсульфид (метилсульфид)",
+  "en": "Dimethyl sulfide C2H6S",
+  "cas": "75-18-3",
+  "M": 62.134
+ },
+ {
+  "ru": "Гексен-1",
+  "en": "1-hexene C6H12",
+  "cas": "592-41-6",
+  "M": 84.161
+ },
+ {
+  "ru": "Бутанол-2 (сек-бутанол)",
+  "en": "2-butanol sec-C4H9OH",
+  "cas": "78-92-2",
+  "M": 74.123
+ },
+ {
+  "ru": "Винилхлорид (хлористый винил)",
+  "en": "Vinyl chloride C2H3Cl",
+  "cas": "75-01-4",
+  "M": 62.499
+ },
+ {
+  "ru": "Циклопропан",
+  "en": "Cyclopropane C3H6",
+  "cas": "75-19-4",
+  "M": 42.081
+ },
+ {
+  "ru": "Диметиловый эфир",
+  "en": "Dimethyl ether C2H6O",
+  "cas": "115-10-6",
+  "M": 46.069
+ },
+ {
+  "ru": "Диэтиловый эфир (этиловый эфир)",
+  "en": "Diethyl ether C4H10O",
+  "cas": "60-29-7",
+  "M": 74.123
+ },
+ {
+  "ru": "Оксид пропилена (пропиленоксид)",
+  "en": "Propylene oxide C3H6O",
+  "cas": "75-56-9",
+  "M": 58.08
+ },
+ {
+  "ru": "Хлорбензол",
+  "en": "Chlorobenzene C6H5Cl",
+  "cas": "108-90-7",
+  "M": 112.558
+ },
+ {
+  "ru": "Бутанон-2 (метилэтилкетон)",
+  "en": "2-butanone (MEK) C4H8O",
+  "cas": "78-93-3",
+  "M": 72.107
+ },
+ {
+  "ru": "Трет-бутанол (2-метилпропанол-2)",
+  "en": "tert-butanol tert-C4H9OH",
+  "cas": "75-65-0",
+  "M": 74.123
+ },
+ {
+  "ru": "Метил-трет-бутиловый эфир (МТБЭ)",
+  "en": "methyl tert-butyl ether tert-C5H12O",
+  "cas": "1634-04-4",
+  "M": 88.15
+ },
+ {
+  "ru": "П-ксилол (1,4-диметилбензол)",
+  "en": "p-xylene p-C8H10",
+  "cas": "106-42-3",
+  "M": 106.168
+ },
+ {
+  "ru": "О-ксилол (1,2-диметилбензол)",
+  "en": "o-xylene o-C8H10",
+  "cas": "95-47-6",
+  "M": 106.168
+ },
+ {
+  "ru": "Изопропанол (пропанол-2)",
+  "en": "2-propanol i-C3H7OH",
+  "cas": "67-63-0",
+  "M": 60.096
+ },
+ {
+  "ru": "Октен-1",
+  "en": "Octene C8H16",
+  "cas": "111-66-0",
+  "M": 112.216
+ },
+ {
+  "ru": "Изопентан (2-метилбутан)",
+  "en": "2-methylbutane i-C5H12",
+  "cas": "78-78-4",
+  "M": 72.15
+ },
+ {
+  "ru": "Метилмеркаптан (метантиол)",
+  "en": "Methanethiol CH3SH",
+  "cas": "74-93-1",
+  "M": 48.109
+ },
+ {
+  "ru": "Этилмеркаптан (этантиол)",
+  "en": "Ethanethiol C2H5SH",
+  "cas": "75-08-1",
+  "M": 62.134
+ },
+ {
+  "ru": "Ацетонитрил (метилцианид)",
+  "en": "Acetonitrile C2H3N",
+  "cas": "75-05-8",
+  "M": 41.052
+ },
+ {
+  "ru": "Диметилдисульфид",
+  "en": "Dimethyl disulfide C2H6S2",
+  "cas": "624-92-0",
+  "M": 94.201
+ },
+ {
+  "ru": "Стирол (винилбензол)",
+  "en": "Styrene (vinylbenzene) C8H8",
+  "cas": "100-42-5",
+  "M": 104.152
+ },
+ {
+  "ru": "Водород",
+  "en": "Hydrogen H2",
+  "cas": "1333-74-0",
+  "M": 2.016
+ },
+ {
+  "ru": "Метилацетат (метиловый эфир уксусной кислоты)",
+  "en": "Methyl acetate C3H6O2",
+  "cas": "79-20-9",
+  "M": 74.079
+ },
+ {
+  "ru": "Аммиак",
+  "en": "Ammonia NH3",
+  "cas": "7664-41-7",
+  "M": 17.031
+ },
+ {
+  "ru": "Диметиламин",
+  "en": "Dimethylamine (CH3)2NH",
+  "cas": "124-40-3",
+  "M": 45.085
+ },
+ {
+  "ru": "Триметиламин",
+  "en": "Trimethylamine (CH3)3N",
+  "cas": "75-50-3",
+  "M": 59.11
+ },
+ {
+  "ru": "Циклогексанон",
+  "en": "Cyclohexanone CH2(CH2)4CO",
+  "cas": "108-94-1",
+  "M": 98.145
+ },
+ {
+  "ru": "Сероводород (сульфид водорода)",
+  "en": "Hydrogen sulfide H2S",
+  "cas": "7783-06-4",
+  "M": 34.082
+ },
+ {
+  "ru": "Хлороводород (хлористый водород)",
+  "en": "Hydrogen chloride HCl",
+  "cas": "7647-01-0",
+  "M": 36.461
+ },
+ {
+  "ru": "Фтороводород (фтористый водород)",
+  "en": "Hydrogen fluoride HF",
+  "cas": "7664-39-3",
+  "M": 20.006
+ },
+ {
+  "ru": "Озон",
+  "en": "Ozone O3",
+  "cas": "10028-15-6",
+  "M": 47.998
+ },
+ {
+  "ru": "Моносилан (силан)",
+  "en": "Monosilane SiH4",
+  "cas": "7803-62-5",
+  "M": 32.112
+ },
+ {
+  "ru": "Оксид азота (II)",
+  "en": "Nitric oxide NO",
+  "cas": "10102-43-9",
+  "M": 30.006
+ },
+ {
+  "ru": "Диоксид азота",
+  "en": "Nitrogen dioxide NO2",
+  "cas": "10102-44-0",
+  "M": 46.006
+ },
+ {
+  "ru": "Синильная кислота (цианистый водород)",
+  "en": "Hydrogen cyanide HCN",
+  "cas": "74-90-8",
+  "M": 27.026
+ },
+ {
+  "ru": "Оксид углерода (угарный газ)",
+  "en": "Carbon monoxide CO",
+  "cas": "630-08-0",
+  "M": 28.01
+ },
+ {
+  "ru": "Диоксид серы (сернистый ангидрид)",
+  "en": "Sulfur dioxide SO2",
+  "cas": "7446-09-5",
+  "M": 64.066
+ },
+ {
+  "ru": "Хлор",
+  "en": "Chlorine Cl2",
+  "cas": "7782-50-5",
+  "M": 70.906
+ },
+ {
+  "ru": "Кислород",
+  "en": "Oxygen O2",
+  "cas": "7782-44-7",
+  "M": 31.999
+ },
+ {
+  "ru": "Формальдегид (муравьиный альдегид)",
+  "en": "Formaldehyde CH2O",
+  "cas": "50-00-0",
+  "M": 30.026
+ },
+ {
+  "ru": "Несимметричный диметилгидразин (гептил)",
+  "en": "UDMH C2H8N2",
+  "cas": "57-14-7",
+  "M": 60.1
+ },
+ {
+  "ru": "Фосген (карбонилхлорид)",
+  "en": "Carbonyl chloride COCl2",
+  "cas": "75-44-5",
+  "M": 98.916
+ },
+ {
+  "ru": "Фтор",
+  "en": "Fluorine F2",
+  "cas": "7782-41-4",
+  "M": 37.997
+ },
+ {
+  "ru": "Фосфин (фосфористый водород)",
+  "en": "Phosphine PH3",
+  "cas": "7803-51-2",
+  "M": 33.998
+ },
+ {
+  "ru": "Арсин (мышьяковистый водород)",
+  "en": "Arsine AsH3",
+  "cas": "7784-42-1",
+  "M": 77.946
+ },
+ {
+  "ru": "Уксусная кислота",
+  "en": "Acetic acid C2H4O2",
+  "cas": "64-19-7",
+  "M": 60.052
+ },
+ {
+  "ru": "Гидразин",
+  "en": "Hydrazine N2H4",
+  "cas": "302-01-2",
+  "M": 32.046
+ }
+];
+const LS_KEY = "spetspozh_gas_list_v3";
+let rows = load();
+
+function load(){
+  try{
+    const s = localStorage.getItem(LS_KEY);
+    if(s){ const arr = JSON.parse(s); if(Array.isArray(arr) && arr.length) return arr; }
+  }catch(e){}
+  return GASES.map(g => ({ru:g.ru, en:g.en, cas:g.cas, M:g.M, del:false}));
+}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(rows)); }catch(e){} }
+
+/* ---- условия приведения ---- */
+function vmLmol(){
+  const mode = document.getElementById("cond").value;
+  if(mode === "normal")  return {Vm:22.414, label:"нормальные условия (0 °C, 101,325 кПа): Vm = 22,414 л/моль"};
+  if(mode === "standard"){const Vm = 22.414*293.15/273.15; return {Vm, label:"стандартные условия (20 °C, 101,325 кПа): Vm = "+Vm.toFixed(3)+" л/моль"};}
+  const t = parseFloat(document.getElementById("tempC").value);
+  const p = parseFloat(document.getElementById("pressK").value);
+  if(isFinite(t) && isFinite(p) && p > 0 && (273.15+t) > 0){
+    const Vm = 22.414*(273.15+t)/273.15*101.325/p;
+    return {Vm, label:"произвольные условия (T = "+t+" °C, P = "+p+" кПа): Vm = "+Vm.toFixed(3)+" л/моль"};
+  }
+  return {Vm:22.414, label:"задайте T и P — пока считаю для нормальных условий (Vm = 22,414 л/моль)"};
+}
+
+/* ---- перевод ---- */
+function toNum(s){
+  if(s === null || s === undefined) return NaN;
+  s = String(s).trim().replace(/\s/g,"").replace(",", ".");
+  return parseFloat(s);
+}
+function fmt(x){
+  if(!isFinite(x)) return "—";
+  const ax = Math.abs(x);
+  if(ax !== 0 && (ax < 0.001 || ax >= 1e6)) return x.toExponential(3).replace(".", ",");
+  return x.toLocaleString("ru-RU", {maximumFractionDigits:6});
+}
+
+/* ---- рендер таблицы ---- */
+function filtered(){
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  if(!q) return rows.map((r,i)=>({r,i}));
+  return rows.map((r,i)=>({r,i})).filter(({r}) =>
+    (r.ru+" "+r.en+" "+r.cas).toLowerCase().includes(q));
+}
+function render(){
+  const c = toNum(document.getElementById("conc").value);
+  const {Vm, label} = vmLmol();
+  document.getElementById("vmNote").textContent = label;
+  const tb = document.getElementById("tbody");
+  let html = "";
+  const list = filtered();
+  list.forEach(({r,i},k) => {
+    let mg = "—", ppm = "—", pct = "—";
+    if(isFinite(c) && isFinite(r.M) && r.M > 0){
+      const u = document.getElementById("unitFrom").value;
+      const cMg = (u === "mgm3") ? c : c * r.M / Vm;
+      const cPpm = (u === "ppm") ? c : c * Vm / r.M;
+      mg = cMg; ppm = cPpm; pct = cPpm/10000;
+    }
+    html += '<tr class="'+(r.del?"deleted":"")+'" data-i="'+i+'">'
+      + '<td class="num">'+(k+1)+'</td>'
+      + '<td>'+esc(r.ru)+'</td>'
+      + '<td class="formula">'+esc(r.en)+'</td>'
+      + '<td class="cas">'+esc(r.cas||"")+'</td>'
+      + '<td class="num editable" title="Клик — изменить молярную массу">'+fmt(r.M)+'</td>'
+      + '<td class="num">'+fmt(mg)+'</td>'
+      + '<td class="num">'+fmt(ppm)+'</td>'
+      + '<td class="num">'+fmt(pct)+'</td>'
+      + '<td class="no-print" style="width:20px"><span class="del" title="Удалить газ">×</span></td>'
+      + '</tr>';
+  });
+  if(!list.length) html = '<tr><td colspan="9" style="text-align:center;color:#8a90a0;padding:20px">Ничего не найдено</td></tr>';
+  tb.innerHTML = html;
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---- калькулятор ---- */
+function calc(){
+  const c = toNum(document.getElementById("conc").value);
+  const box = document.getElementById("calcResult");
+  if(!isFinite(c)){ box.style.display = "none"; render(); return; }
+  const idx = parseInt(document.getElementById("gasPick").value, 10);
+  const g = rows[idx];
+  const {Vm, label} = vmLmol();
+  if(!g || !isFinite(g.M) || g.M <= 0){ box.style.display="none"; render(); return; }
+  const u = document.getElementById("unitFrom").value;
+  const cMg = (u === "mgm3") ? c : c * g.M / Vm;
+  const cPpm = (u === "ppm") ? c : c * Vm / g.M;
+  box.style.display = "block";
+  box.innerHTML = "<b>" + esc(g.ru) + "</b> (" + esc(g.en) + ", M = " + fmt(g.M) + " г/моль):<br>"
+    + fmt(cMg) + " мг/м³ &nbsp;=&nbsp; <b>" + fmt(cPpm) + "</b> млн⁻¹ (ppm)"
+    + " &nbsp;=&nbsp; " + fmt(cPpm/10000) + " % об."
+    + '<div style="margin-top:6px;font-size:12px;color:#5b6b7f">' + label
+    + '. Формула: C(ppm) = C(мг/м³) × Vm / M</div>';
+  render();
+}
+
+/* ---- события ---- */
+["conc","unitFrom","cond","tempC","pressK"].forEach(id =>
+  document.getElementById(id).addEventListener("input", calc));
+document.getElementById("swapBtn").addEventListener("click", () => {
+  const sel = document.getElementById("unitFrom");
+  sel.value = (sel.value === "mgm3") ? "ppm" : "mgm3";
+  calc();
+});
+document.getElementById("cond").addEventListener("change", () => {
+  const custom = document.getElementById("cond").value === "custom";
+  document.getElementById("tField").classList.toggle("hidden", !custom);
+  document.getElementById("pField").classList.toggle("hidden", !custom);
+  calc();
+});
+document.getElementById("gasPick").addEventListener("change", calc);
+document.getElementById("search").addEventListener("input", render);
+
+document.getElementById("tbody").addEventListener("click", e => {
+  const td = e.target.closest("td");
+  if(!td) return;
+  const tr = td.closest("tr");
+  const i = parseInt(tr.dataset.i, 10);
+  if(e.target.classList.contains("del")){
+    rows.splice(i,1); save(); rebuildPick(); render(); return;
+  }
+  if(td.classList.contains("editable")){
+    const v = prompt("Молярная масса, г/моль:", String(rows[i].M).replace(".", ","));
+    if(v !== null){ const n = toNum(v); if(isFinite(n) && n > 0){ rows[i].M = n; save(); calc(); } }
+  }
+});
+
+function rebuildPick(){
+  const sel = document.getElementById("gasPick");
+  const idx = parseInt(sel.value || "0", 10);
+  sel.innerHTML = rows.map((r,i) =>
+    '<option value="'+i+'">'+esc(r.ru)+" — "+esc(r.cas||"")+"</option>").join("");
+  sel.value = (isFinite(idx) && idx < rows.length) ? idx : 0;
+}
+
+document.getElementById("addBtn").addEventListener("click", () => {
+  const ru = prompt("Название газа (рус):", ""); if(!ru) return;
+  const en = prompt("Название / формула (лат):", "") || "";
+  const cas = prompt("CAS №:", "") || "";
+  const M = toNum(prompt("Молярная масса, г/моль:", "") || "");
+  if(!isFinite(M) || M <= 0){ alert("Молярная масса не распознана"); return; }
+  rows.push({ru, en, cas, M, del:false}); save(); rebuildPick(); render();
+});
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+  if(confirm("Вернуть встроенный список из 78 газов? Ручные правки будут потеряны.")){
+    rows = GASES.map(g => ({ru:g.ru, en:g.en, cas:g.cas, M:g.M, del:false}));
+    save(); rebuildPick(); calc();
+  }
+});
+
+document.getElementById("copyBtn").addEventListener("click", () => {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  let head = ["№","Газ (русский)","Name / формула","CAS №","M, г/моль","C, мг/м³","C, млн⁻¹","% об."].join("\t");
+  const c = toNum(document.getElementById("conc").value);
+  const {Vm} = vmLmol();
+  const list = rows.map((r,i)=>({r,i})).filter(({r}) =>
+    !q || (r.ru+" "+r.en+" "+r.cas).toLowerCase().includes(q));
+  let lines = [head];
+  list.forEach(({r},k) => {
+    let mg="—", ppm="—", pct="—";
+    if(isFinite(c) && isFinite(r.M) && r.M > 0){
+      const u = document.getElementById("unitFrom").value;
+      const cMg = (u === "mgm3") ? c : c * r.M / Vm;
+      const cPpm = (u === "ppm") ? c : c * Vm / r.M;
+      mg = cMg; ppm = cPpm; pct = cPpm/10000;
+    }
+    lines.push([k+1, r.ru, r.en, r.cas||"", String(r.M).replace(".",","), mg, ppm, pct].join("\t"));
+  });
+  navigator.clipboard.writeText(lines.join("\n")).then(
+    () => { document.getElementById("copyBtn").textContent = "Скопировано ✓";
+            setTimeout(()=>document.getElementById("copyBtn").textContent = "Копировать таблицу", 1500); },
+    () => alert("Не удалось скопировать — скопируйте вручную"));
+});
+
+document.getElementById("importBtn").addEventListener("click", () => {
+  document.getElementById("importWrap").classList.toggle("hidden");
+});
+document.getElementById("importCancel").addEventListener("click", () =>
+  document.getElementById("importWrap").classList.add("hidden"));
+document.getElementById("importApply").addEventListener("click", () => {
+  const text = document.getElementById("importText").value;
+  const out = [];
+  text.split(/\r?\n/).forEach(line => {
+    if(!line.trim()) return;
+    const parts = line.split(/\t|;|,/).map(s => s.trim()).filter(s => s !== "");
+    if(parts.length < 2) return;
+    const M = toNum(parts[parts.length - 1]);
+    if(!isFinite(M) || M <= 0) return;
+    const ru = parts[0];
+    const en = parts.length >= 3 ? parts[1] : "";
+    const cas = /^\d{2,7}-\d{2}-\d$/.test(parts[parts.length - 2] || "")
+      ? parts[parts.length - 2] : (parts.length >= 4 ? parts[2] : "");
+    out.push({ru, en, cas, M, del:false});
+  });
+  if(out.length){
+    rows = out; save(); rebuildPick(); calc();
+    document.getElementById("importWrap").classList.add("hidden");
+  } else alert("Не удалось распознать строки. Формат: Название [TAB ; ,] Молярная масса [TAB ; ,] CAS");
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const text = rows.map(r => [r.ru, r.en||"", r.cas||"", String(r.M).replace(".",",")].join(";")).join("\n");
+  document.getElementById("importWrap").classList.remove("hidden");
+  document.getElementById("importText").value = text;
+});
+
+rebuildPick();
+calc();
+</script>
+</body>
+</html>
